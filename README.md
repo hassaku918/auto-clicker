@@ -1,30 +1,28 @@
-# AutoClickerBlocker v5
+# AutoClickerBlocker v6
 
-v5 separates the two touch-blocking trigger profiles.
+自動クリックと画面封鎖を1つのユーザー補助サービスに統合したリメイク版。
+決定シートは DESIGN.md。
 
-## App-launch trigger
-- Enable/disable independently
-- Target package
-- Touch-block radius
-- Blocking duration
+## 機能
+- マーカー追加（タップ登録）・移動・末尾削除・全削除、複数点の順次クリック
+- 間隔・押下時間・マーカーごとのランダム半径
+- 実行中のフローティング停止ボタン、通知からの停止
+- フローティングメニュー（開始／停止／追加／削除）
+- アプリ起動トリガー: 対象package、封鎖時間、離脱時再起動、封鎖と同時にクリック開始
+- 時刻トリガー: 時・分、封鎖時間、毎日再設定、再起動後も再設定
+- 封鎖の形: 矩形（上端・高さ・左端・幅%）／円（半径px）、封鎖表示の有無
+- プリセット保存・読込・削除
+- 強制ダウン: 分・秒で指定し、経過後にこのアプリ自身を強制終了する。
+  残り時間は画面と通知に表示。取消可。バックグラウンドでも動作し、
+  アラームでも発火する。終了時にユーザー補助もオフになるため、
+  次回使用時はユーザー補助を再度オンにすること。
+  他アプリを強制終了する機能ではない（Androidでは通常不可）。
 
-## Time trigger
-- Enable/disable independently
-- Hour/minute
-- Touch-block radius
-- Blocking duration
-- Daily rescheduling
+封鎖の矩形範囲と「封鎖と同時にクリック開始」はアプリ起動・時刻の両トリガーで共通。
+旧版からの更新後は、ユーザー補助サービスの統合により再有効化が必要。
 
-These values are stored under separate preference keys, so changing one profile does not overwrite the other.
+## ビルド
+GitHub Actions（.github/workflows/build-apk.yml）がmainへのpushで
+debug APKをビルドし、Releasesの apk-latest に公開する。
 
-Other v4 features remain:
-- Menu start/stop/add marker/delete marker
-- Movable markers
-- Multiple click points in sequence
-- Random click position within a configured radius
-- Notification stop
-- Settings persistence
-- Preset save/load
-- AccessibilityService-based gesture injection and touch blocking
-
-Android may restrict exact alarms/background behavior depending on device and OS version.
+Androidの正確なアラーム・バックグラウンド制限は端末とOS版により異なる。

@@ -12,8 +12,8 @@ android {
         applicationId = "com.example.autoclickerblocker"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "4.0-blocker"
+        versionCode = 6
+        versionName = "6.0"
     }
 
     buildFeatures {

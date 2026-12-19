@@ -1,77 +1,57 @@
 package com.example.autoclickerblocker
 
-import android.app.*
-import android.content.*
-import java.util.*
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import java.util.Calendar
 
 object TimeTrigger {
     private const val REQUEST_CODE = 777
 
     fun schedule(context: Context) {
-        val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
-        if (!prefs.getBoolean("triggerTime", false)) {
-            cancel(context)
-            return
-        }
-
-        val h = prefs.getInt("hour", 18)
-        val m = prefs.getInt("minute", 0)
-
+        val p = Prefs.of(context)
+        if (!Prefs.timeTrigger(p)) { cancel(context); return }
         val cal = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, h)
-            set(Calendar.MINUTE, m)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-            if (timeInMillis <= System.currentTimeMillis()) {
-                add(Calendar.DAY_OF_YEAR, 1)
-            }
+            set(Calendar.HOUR_OF_DAY, Prefs.hour(p))
+            set(Calendar.MINUTE, Prefs.minute(p))
+            set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+            if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_YEAR, 1)
         }
-
-        val pi = PendingIntent.getBroadcast(
-            context,
-            REQUEST_CODE,
-            Intent(context, TimeTriggerReceiver::class.java),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
         val am = context.getSystemService(AlarmManager::class.java)
+        val pi = pendingIntent(context)
+        val exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()
         runCatching {
-            am.setExactAndAllowWhileIdle(
-                AlarmManager.RTC_WAKEUP,
-                cal.timeInMillis,
-                pi
-            )
+            if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cal.timeInMillis, pi)
+            else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cal.timeInMillis, pi)
         }
     }
 
     fun cancel(context: Context) {
-        val pi = PendingIntent.getBroadcast(
-            context,
-            REQUEST_CODE,
-            Intent(context, TimeTriggerReceiver::class.java),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        context.getSystemService(AlarmManager::class.java).cancel(pi)
+        runCatching {
+            context.getSystemService(AlarmManager::class.java).cancel(pendingIntent(context))
+        }
     }
+
+    private fun pendingIntent(context: Context): PendingIntent = PendingIntent.getBroadcast(
+        context, REQUEST_CODE, Intent(context, TimeTriggerReceiver::class.java),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
 }
 
 class TimeTriggerReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
-        val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
-        if (!prefs.getBoolean("triggerTime", false)) return
-
-        val duration = prefs.getLong("timeBlockDuration", 300_000L)
-        val radius = prefs.getFloat("timeBlockRadius", 0f)
-        val yPercent = prefs.getFloat("timeBlockYPercent", 0f)
-        val heightPercent = prefs.getFloat("timeBlockHeightPercent", 76f)
-
-        ClickAccessibilityService.instance?.configureTimeTrigger(
-            duration,
-            radius,
-            yPercent,
-            heightPercent
-        )
-        ClickAccessibilityService.instance?.triggerTimeBlock()
+        if (!Prefs.timeTrigger(Prefs.of(context))) return
+        ClickBlockService.instance?.triggerTimeBlock()
         TimeTrigger.schedule(context)
+    }
+}
+
+class BootReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent?) {
+        TimeTrigger.schedule(context)
+        ShutdownTimer.rescheduleIfPending(context)
     }
 }

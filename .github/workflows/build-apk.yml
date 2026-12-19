@@ -5,6 +5,9 @@ on:
   push:
     branches: [ main ]
 
+permissions:
+  contents: write
+
 env:
   ANDROID_HOME: /usr/local/lib/android/sdk
   ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
@@ -31,7 +34,6 @@ jobs:
             ls -la "$ANDROID_HOME" || true
             exit 1
           fi
-          echo "Using $SDKMAN"
           mkdir -p "$ANDROID_HOME/licenses"
           echo "24333f8a63b6825ea9c5514f83c2829b004d1fee" > "$ANDROID_HOME/licenses/android-sdk-license"
           echo "d56f5187479451eabf01fb78af6dfcb131a6481e" >> "$ANDROID_HOME/licenses/android-sdk-license"
@@ -47,9 +49,22 @@ jobs:
       - name: Build debug APK
         run: gradle assembleDebug --no-daemon --stacktrace
 
+      - name: Rename APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk AutoClickerBlocker.apk
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: AutoClickerBlocker-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: AutoClickerBlocker.apk
           if-no-files-found: error
+
+      - name: Publish to Releases (apk-latest)
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete apk-latest --yes --cleanup-tag || true
+          gh release create apk-latest AutoClickerBlocker.apk \
+            --title "APK (latest)" \
+            --notes "AutoClickerBlocker debug APK, built from ${GITHUB_SHA}"

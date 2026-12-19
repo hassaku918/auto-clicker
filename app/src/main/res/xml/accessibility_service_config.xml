@@ -5,5 +5,5 @@
     android:notificationTimeout="50"
     android:accessibilityFlags="flagDefault"
     android:canRetrieveWindowContent="false"
-    android:canPerformGestures="false"
+    android:canPerformGestures="true"
     android:settingsActivity="com.example.autoclickerblocker.MainActivity" />

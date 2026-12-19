@@ -9,10 +9,10 @@ object SettingSlots {
     private val KEYS = listOf(
         "interval", "clickDuration", "randomRadius", "points", "showBlockShield",
         "triggerApp", "target", "appBlockDuration", "appBlockRadius",
-        "blockTopPercent", "blockYPercent", "relaunchOnExit", "resumeClickerAfterBlock",
+        "relaunchOnExit", "resumeClickerAfterBlock",
         "triggerTime", "hour", "minute", "timeBlockDuration", "timeBlockRadius",
-        "timeBlockYPercent", "timeBlockHeightPercent",
-        "colorUnblock", "colorX", "colorY", "colorTarget", "colorTol"
+        "blockShape", "topPercent", "heightPercent", "leftPercent", "widthPercent",
+        "shutdownMinutes", "shutdownSeconds"
     )
 
     fun names(context: Context): List<String> {
